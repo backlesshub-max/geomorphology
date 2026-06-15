@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raha College | 3D Geomorphology</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;800&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* --- CSS VARIABLES & THEME --- */
+        :root {
+            --primary: #007AFF;
+            --accent: #5E5CE6;
+            --success: #34C759;
+            
+            --bg-light: #F5F5F7;
+            --text-light: #1D1D1F;
+            --glass-light: rgba(255, 255, 255, 0.65);
+            --border-light: rgba(0, 0, 0, 0.1);
+
+            --bg-dark: #000000;
+            --text-dark: #F5F5F7;
+            --glass-dark: rgba(20, 20, 20, 0.65);
+            --border-dark: rgba(255, 255, 255, 0.15);
+
+            --font-main: 'Inter', sans-serif;
+            --font-serif: 'Playfair Display', serif;
+            
+            --ease: cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        [data-theme="dark"] {
+            --bg: var(--bg-dark);
+            --text: var(--text-dark);
+            --glass: var(--glass-dark);
+            --border: var(--border-dark);
+        }
+
+        [data-theme="light"] {
+            --bg: var(--bg-light);
+            --text: var(--text-light);
+            --glass: var(--glass-light);
+            --border: var(--border-light);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg);
+            color: var(--text);
+            transition: background-color 0.5s var(--ease), color 0.5s var(--ease);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- UTILITIES --- */
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; }
+        .gradient-text {
+            background: linear-gradient(135deg, #00C6FF, #0072FF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s var(--ease);
+            cursor: pointer;
+            border: none;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-primary {
+            background: var(--text);
+            color: var(--bg);
+            box-shadow: 0 0 20px rgba(255,255,255,0.1);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(0, 122, 255, 0.4);
+        }
+
+        .btn-glass {
+            background: rgba(255,255,255,0.05);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-glass:hover {
+            background: rgba(255,255,255,0.15);
+        }
+
+        /* --- LOADER --- */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: var(--bg);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+        .loader-content { text-align: center; }
+        .spinner {
+            width: 50px; height: 50px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* --- NAVIGATION --- */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 25px 0;
+            transition: all 0.3s ease;
+        }
+        nav.scrolled {
+            padding: 10px 0;
+            background: var(--bg); /* Fallback */
+            background: var(--glass);
+        }
+        .nav-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            font-family: var(--font-serif);
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            list-style: none;
+        }
+        .nav-links a {
+            color: var(--text);
+            text-decoration: none;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            transition: opacity 0.3s;
+        }
+        .nav-links a:hover { opacity: 1; }
+        .mobile-toggle { display: none; font-size: 1.5rem; cursor: pointer; color: var(--text); }
+
+        /* --- HERO SECTION (VIDEO & 3D) --- */
+        .hero {
+            position: relative;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            overflow: hidden;
+            perspective: 1000px; /* Enable 3D space */
+        }
+        
+        /* Video Background */
+        #hero-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: -2;
+            opacity: 0.6; /* Slight dim for text readability */
+        }
+
+        .video-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), var(--bg));
+            z-index: -1;
+        }
+
+        .hero-content {
+            z-index: 2;
+            max-width: 900px;
+            padding: 40px;
+            border-radius: 30px;
+            /* 3D Transform setup */
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+            animation: fadeInUp 1s var(--ease);
+        }
+        
+        .hero h1 {
+            font-size: 4.5rem;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            letter-spacing: -0.02em;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .hero p {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            margin-bottom: 40px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .hero-btns {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        /* --- SECTIONS --- */
+        section { padding: 100px 0; position: relative; }
+        
+        .section-header { text-align: center; margin-bottom: 60px; }
+        .section-header h2 { font-size: 2.5rem; margin-bottom: 10px; }
+        .section-header p { opacity: 0.7; }
+
+        /* 3D Cards */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            perspective: 1000px;
+        }
+
+        .card {
+            padding: 40px 30px;
+            border-radius: 24px;
+            transition: all 0.4s var(--ease);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.05), transparent);
+            transform: translateX(-100%);
+            transition: 0.5s;
+        }
+        
+        .card:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .card:hover::before { transform: translateX(100%); }
+
+        .card-icon {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- GEOMORPHOLOGY LMS MODULE --- */
+        #lms-module {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: var(--bg);
+            z-index: 2000;
+            display: none;
+            flex-direction: column;
+        }
+        #lms-module.active { display: flex; }
+
+        .lms-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .lms-body { flex: 1; display: flex; overflow: hidden; }
+
+        .lms-sidebar {
+            width: 280px;
+            border-right: 1px solid var(--border);
+            overflow-y: auto;
+            display: none;
+            padding: 20px 0;
+        }
+        @media(min-width: 768px) { .lms-sidebar { display: block; } }
+
+        .lesson-item {
+            padding: 15px 25px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 3px solid transparent;
+        }
+        .lesson-item:hover { background: rgba(128,128,128,0.05); }
+        .lesson-item.active { 
+            background: rgba(0, 122, 255, 0.1); 
+            border-left-color: var(--primary);
+            font-weight: 600;
+        }
+        .lesson-item.completed i { color: var(--success); }
+
+        .lms-content {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .lesson-view {
+            animation: slideIn 0.4s var(--ease);
+        }
+        @keyframes slideIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform: translateX(0); } }
+
+        .lms-controls {
+            margin-top: 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: var(--border);
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .progress-bar {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        /* Quiz Styles */
+        .quiz-box {
+            background: var(--glass);
+            padding: 25px;
+            border-radius: 16px;
+            margin-top: 30px;
+            border: 1px solid var(--primary);
+        }
+        .quiz-option {
+            display: block;
+            padding: 15px;
+            margin: 10px 0;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quiz-option:hover { background: rgba(0,0,0,0.05); transform: translateX(5px); }
+        .quiz-option.selected { border-color: var(--primary); background: rgba(0, 122, 255, 0.1); }
+        .quiz-option.correct { border-color: var(--success); background: rgba(52, 199, 89, 0.1); }
+        .quiz-option.wrong { border-color: var(--danger); background: rgba(255, 59, 48, 0.1); }
+
+        /* Certificate */
+        #certificate {
+            text-align: center;
+            border: 10px double var(--text);
+            padding: 60px;
+            max-width: 700px;
+            margin: 40px auto;
+            display: none;
+            background: #fff;
+            color: #000;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+        #certificate .stamp {
+            width: 120px; height: 120px;
+            border: 3px solid var(--danger); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            transform: rotate(-15deg); margin: 30px auto;
+            color: var(--danger); font-weight: bold; font-size: 1.2rem;
+        }
+
+        /* Footer */
+        footer { padding: 60px 0 20px; border-top: 1px solid var(--border); margin-top: 50px; font-size: 0.9rem; opacity: 0.8; }
+        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px; margin-bottom: 40px; }
+        .footer-bottom { text-align: center; border-top: 1px solid var(--border); padding-top: 20px; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+
+        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.8s var(--ease); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* --- RESPONSIVE --- */
+        @media(max-width: 768px) {
+            .hero h1 { font-size: 2.5rem; }
+            .nav-links { display: none; position: absolute; top: 70px; left: 0; width: 100%; background: var(--bg); flex-direction: column; padding: 20px; border-bottom: 1px solid var(--border); }
+            .nav-links.open { display: flex; }
+            .mobile-toggle { display: block; }
+        }
+    </style>
+</head>
+<body data-theme="dark">
+
+    <!-- Loading Screen -->
+    <div id="loader">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <h3>Raha College</h3>
+            <p>Loading 3D Environment...</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="navbar">
+        <div class="container nav-inner">
+            <a href="#" class="logo">
+                <i class="fas fa-globe-americas" style="color:var(--primary)"></i> Raha College
+            </a>
+            <div class="mobile-toggle" id="menu-btn"><i class="fas fa-bars"></i></div>
+            <ul class="nav-links" id="nav-links">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#about">About</a></li>
+                <li><a href="#departments">Academics</a></li>
+                <li><a href="#news">News</a></li>
+                <li><a href="#" onclick="toggleTheme()"><i class="fas fa-adjust"></i></a></li>
+                <li><a href="#lms-module" onclick="openLMS()" class="btn btn-primary" style="color:var(--bg)">Start Learning</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Homepage Hero with Video -->
+    <header id="home" class="hero">
+        <!-- VIDEO BACKGROUND: Replace 'src' with your local file or keep this link -->
+        <video autoplay muted loop playsinline id="hero-video">
+            <!-- This is a high-quality abstract topographic video -->
+            <source src="https://videos.pexels.com/video-files/3129671/3129671-uhd_2560_1440_30fps.mp4" type="video/mp4">
+            Your browser does not support HTML5 video.
+        </video>
+        
+        <div class="video-overlay"></div>
+
+        <div class="hero-content glass" id="hero-glass">
+            <h1>Discover the Forces <br><span class="gradient-text">That Shape Our World</span></h1>
+            <p>Experience Geomorphology like never before. Interactive, 3D, and immersive learning at Raha College.</p>
+            <div class="hero-btns">
+                <button onclick="openLMS()" class="btn btn-primary">Launch Module <i class="fas fa-rocket"></i></button>
+                <a href="#about" class="btn btn-glass">Explore Campus</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- About Section -->
+        <section id="about" class="container reveal">
+            <div class="section-header">
+                <h2>Why Raha College?</h2>
+                <p>A blend of tradition and futuristic technology.</p>
+            </div>
+            <div class="grid">
+                <div class="card glass">
+                    <i class="fas fa-vr-cardboard card-icon"></i>
+                    <h3>Immersive Learning</h3>
+                    <p>Our 3D video courses transport you to the very volcanoes and rivers you study.</p>
+                </div>
+                <div class="card glass">
+                    <i class="fas fa-layer-group card-icon"></i>
+                    <h3>Structured Curriculum</h3>
+                    <p>Step-by-step geomorphology modules designed for clarity and retention.</p>
+                </div>
+                <div class="card glass">
+                    <i class="fas fa-certificate card-icon"></i>
+                    <h3>Certified Excellence</h3>
+                    <p>Earn recognized certificates upon completion of our advanced assessments.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Departments Preview -->
+        <section id="departments" class="container reveal">
+            <div class="section-header">
+                <h2>Explore Departments</h2>
+            </div>
+            <div class="grid">
+                <div class="card glass">
+                    <img src="https://picsum.photos/seed/geo/400/250" alt="Geomorphology" style="width:100%; border-radius:12px; margin-bottom:20px;">
+                    <h3>Geomorphology</h3>
+                    <p>Dive deep into landforms, tectonic plates, and erosion cycles.</p>
+                </div>
+                <div class="card glass">
+                    <img src="https://picsum.photos/seed/eco/400/250" alt="Ecology" style="width:100%; border-radius:12px; margin-bottom:20px;">
+                    <h3>Ecology</h3>
+                    <p>Study the interactions between organisms and their physical environment.</p>
+                </div>
+                <div class="card glass">
+                    <img src="https://picsum.photos/seed/gis/400/250" alt="GIS" style="width:100%; border-radius:12px; margin-bottom:20px;">
+                    <h3>GIS & Mapping</h3>
+                    <p>Master the art of digital cartography and spatial analysis.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- News Section -->
+        <section id="news" class="container reveal">
+            <div class="section-header">
+                <h2>Latest Updates</h2>
+            </div>
+            <div class="grid">
+                <article class="card glass">
+                    <h4><i class="fas fa-calendar-alt"></i> Upcoming Event</h4>
+                    <h3 style="margin-top:10px;">Virtual Field Trip</h3>
+                    <p>Join our 3D tour of the Grand Canyon this Friday.</p>
+                </article>
+                <article class="card glass">
+                    <h4><i class="fas fa-bullhorn"></i> Notice</h4>
+                    <h3 style="margin-top:10px;">Admissions Open 2024</h3>
+                    <p>Apply now for the Geomorphology Fast-Track program.</p>
+                </article>
+                <article class="card glass">
+                    <h4><i class="fas fa-star"></i> Achievement</h4>
+                    <h3 style="margin-top:10px;">Research Grant Won</h3>
+                    <p>Prof. Raha secures funding for Coastal Erosion study.</p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <!-- GEOMORPHOLOGY LMS MODULE -->
+    <div id="lms-module">
+        <div class="progress-container">
+            <div class="progress-bar" id="course-progress"></div>
+        </div>
+        
+        <div class="lms-header glass">
+            <div class="logo" style="font-size:1.2rem;">Raha <span>LMS</span></div>
+            <button onclick="closeLMS()" class="btn btn-glass" style="padding: 8px 20px; border-radius: 8px;"><i class="fas fa-times"></i> Exit</button>
+        </div>
+
+        <div class="lms-body">
+            <!-- Sidebar -->
+            <div class="lms-sidebar" style="background:var(--glass);" id="lesson-list"></div>
+
+            <!-- Content -->
+            <div class="lms-content">
+                <div id="lesson-display-area"></div>
+                
+                <!-- Certificate -->
+                <div id="certificate">
+                    <i class="fas fa-award" style="font-size: 4rem; color: gold; margin-bottom:20px;"></i>
+                    <h2>Certificate of Completion</h2>
+                    <p style="margin-bottom:30px; font-size:1.2rem;">Geomorphology Masterclass</p>
+                    <p>This certifies that the student has demonstrated mastery of Earth's surface processes.</p>
+                    <div class="stamp">APPROVED</div>
+                    <button onclick="window.print()" class="btn btn-primary" style="margin-top:40px;">Print Certificate</button>
+                </div>
+
+                <!-- Controls -->
+                <div class="lms-controls" id="lms-controls">
+                    <button class="btn btn-glass" id="prev-btn" onclick="changeLesson(-1)">Previous</button>
+                    <div id="lesson-indicator" style="font-weight:600;">Lesson 1/25</div>
+                    <button class="btn btn-primary" id="next-btn" onclick="changeLesson(1)">Next <i class="fas fa-arrow-right"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="container">
+        <div class="footer-grid">
+            <div>
+                <h3 style="color:var(--text)">Raha College</h3>
+                <p>Excellence in Earth Sciences.</p>
+            </div>
+            <div>
+                <h4>Connect</h4>
+                <div style="display:flex; gap:15px; font-size:1.5rem; margin-top:10px;">
+                    <a href="#" style="color:var(--text)"><i class="fab fa-twitter"></i></a>
+                    <a href="#" style="color:var(--text)"><i class="fab fa-instagram"></i></a>
+                    <a href="#" style="color:var(--text)"><i class="fab fa-linkedin"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2023 Raha College. Premium Educational Experience.
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. LOADER ---
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loader').style.opacity = '0';
+                setTimeout(() => { document.getElementById('loader').style.display = 'none'; }, 500);
+            }, 1000);
+        });
+
+        // --- 2. THEME & UI LOGIC ---
+        function toggleTheme() {
+            const body = document.body;
+            const current = body.getAttribute('data-theme');
+            body.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+        }
+
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) nav.classList.add('scrolled');
+            else nav.classList.remove('scrolled');
+            
+            const reveals = document.querySelectorAll('.reveal');
+            reveals.forEach(el => {
+                const top = el.getBoundingClientRect().top;
+                if(top < window.innerHeight - 100) el.classList.add('active');
+            });
+        });
+
+        document.getElementById('menu-btn').addEventListener('click', () => {
+            document.getElementById('nav-links').classList.toggle('open');
+        });
+
+        // --- 3. 3D MOUSE PARALLAX EFFECT (The "3D Website" Feel) ---
+        const heroSection = document.querySelector('.hero');
+        const heroContent = document.getElementById('hero-glass');
+        
+        heroSection.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth - e.pageX * 2) / 50;
+            const y = (window.innerHeight - e.pageY * 2) / 50;
+            
+            // Move the glass card slightly opposite to mouse for depth
+            heroContent.style.transform = `rotateY(${x}deg) rotateX(${y}deg) translateZ(20px)`;
+        });
+
+        // Reset on mouse leave
+        heroSection.addEventListener('mouseleave', () => {
+            heroContent.style.transform = `rotateY(0deg) rotateX(0deg) translateZ(0px)`;
+        });
+
+
+        // --- 4. LMS SYSTEM LOGIC ---
+        const courseData = [
+            { title: "1. Introduction to Geomorphology", simple: "Geomorphology is the study of landforms and the processes that shape them.", advanced: "It integrates geology, geography, and environmental science to analyze Earth's surface topology.", quiz: { q: "What does Geomorphology study?", options: ["Landforms", "Stars", "Cells"], ans: 0 } },
+            { title: "2. Earth's Internal Structure", simple: "Crust, Mantle, Outer Core, Inner Core.", advanced: "The crust is solid, the mantle is ductile, and the core is metallic and extremely hot.", quiz: { q: "Which is the liquid layer?", options: ["Crust", "Inner Core", "Outer Core"], ans: 2 } },
+            { title: "3. Internal Forces (Endogenic)", simple: "Forces from within Earth like Volcanoes.", advanced: "Tectonic movements and magmatic activity that build up relief.", quiz: { q: "Volcanoes are:", options: ["Endogenic", "Exogenic", "Atmospheric"], ans: 0 } },
+            { title: "4. External Forces (Exogenic)", simple: "Wind, Water, Ice.", advanced: "Denudation processes driven by solar energy seeking to level the terrain.", quiz: { q: "What drives external forces?", options: ["Earth's heat", "Solar Energy", "Gravity"], ans: 1 } },
+            { title: "5. Weathering", simple: "Breaking rocks in place.", advanced: "Physical disintegration and chemical decomposition of bedrock.", quiz: { q: "Is weathering the same as erosion?", options: ["Yes", "No", "Sometimes"], ans: 1 } },
+            { title: "6. Erosion", simple: "Removing rock material.", advanced: "Detachment and transport of soil and rock by agents like rivers and wind.", quiz: { q: "Erosion involves:", options: ["Transport", "Only breaking", "Heating"], ans: 0 } },
+            { title: "7. Transportation", simple: "Moving eroded material.", advanced: "Modes include Traction, Saltation, Suspension, and Solution.", quiz: { q: "Rolling rocks in a river is:", options: ["Saltation", "Traction", "Solution"], ans: 1 } },
+            { title: "8. Deposition", simple: "Dropping sediment.", advanced: "Occurs when the velocity of the transporting medium decreases.", quiz: { q: "Deposition happens when flow:", options: ["Slows down", "Speeds up", "Stops"], ans: 0 } },
+            { title: "9. River Landforms", simple: "Valleys, Deltas.", advanced: "Fluvial features like V-shaped valleys, meanders, and oxbow lakes.", quiz: { q: "A curved river bend is a:", options: ["Meander", "Delta", "Tributary"], ans: 0 } },
+            { title: "10. Glacial Landforms", simple: "U-shaped valleys, Moraines.", advanced: "Features carved or deposited by moving ice sheets.", quiz: { q: "U-shaped valleys indicate:", options: ["River erosion", "Glacial erosion", "Wind erosion"], ans: 1 } },
+            { title: "11. Aeolian Landforms", simple: "Sand Dunes.", advanced: "Wind-formed features in arid regions. Barchan, Transverse dunes.", quiz: { q: "Aeolian refers to:", options: ["Water", "Wind", "Ice"], ans: 1 } },
+            { title: "12. Coastal Landforms", simple: "Cliffs, Beaches, Stacks.", advanced: "Erosional (hydraulic action) and depositional (spits, bars) features.", quiz: { q: "A stack is:", options: ["Erosional", "Depositional", "Tectonic"], ans: 0 } },
+            { title: "13. Plate Tectonics", simple: "Moving plates of Earth's crust.", advanced: "Lithospheric plates moving on the asthenosphere. Convergent, Divergent boundaries.", quiz: { q: "Plates float on:", options: ["Water", "Magma", "Asthenosphere"], ans: 2 } },
+            { title: "14. Volcanoes", simple: "Lava erupting mountains.", advanced: "Vents for magma. Types: Shield, Stratovolcano, Cinder Cone.", quiz: { q: "Magma above ground is:", options: ["Lava", "Magma", "Rock"], ans: 0 } },
+            { title: "15. Earthquakes", simple: "Ground shaking.", advanced: "Energy release due to fault slippage. Focus vs Epicenter.", quiz: { q: "Epicenter is:", options: ["Underground", "On surface", "In the core"], ans: 1 } },
+            { title: "16. Mountains", simple: "High landforms.", advanced: "Fold, Block, Volcanic mountains created by orogeny.", quiz: { q: "Himalayas are:", options: ["Fold mountains", "Block mountains", "Volcanic"], ans: 0 } },
+            { title: "17. Plains", simple: "Flat lands.", advanced: "Level land areas suitable for agriculture and settlement.", quiz: { q: "Plains are:", options: ["Mountainous", "Flat", "Hilly"], ans: 1 } },
+            { title: "18. Plateaus", simple: "Flat highlands.", advanced: "Elevated flatlands with steep slopes. Example: Deccan Plateau.", quiz: { q: "Tablelands are also called:", options: ["Plains", "Plateaus", "Mountains"], ans: 1 } },
+            { title: "19. Key Diagrams", simple: "Visualizing processes.", advanced: "Rock cycle, Water cycle diagrams are essential tools.", quiz: { q: "Diagrams aid in:", options: ["Confusion", "Visualization", "Sleep"], ans: 1 } },
+            { title: "20. Real World Examples", simple: "Grand Canyon, Sahara.", advanced: "Applying theory to famous geographical locations.", quiz: { q: "Grand Canyon is in:", options: ["Africa", "USA", "India"], ans: 1 } },
+            { title: "21. Course Summary", simple: "Review of forces.", advanced: "The dynamic equilibrium between Endogenic and Exogenic forces.", quiz: { q: "Is Earth's surface static?", options: ["Yes", "No", "Maybe"], ans: 1 } },
+            { title: "22. Assessment I", simple: "Recall basic terms.", advanced: "Intermediate quiz on chapters 1-10.", quiz: { q: "Which is NOT a geomorphic agent?", options: ["Wind", "Glacier", "Tree"], ans: 2 } },
+            { title: "23. Final Assessment", simple: "Comprehensive test.", advanced: "Advanced synthesis of all geomorphic concepts.", quiz: { q: "Geomorphology is static.", options: ["True", "False", "Partially"], ans: 1 } },
+            { title: "24. Progress Review", simple: "Check your stats.", advanced: "View detailed breakdown of your learning journey.", quiz: null },
+            { title: "25. Certification", simple: "Get your reward.", advanced: "Download and print your official certificate.", quiz: null }
+        ];
+
+        let currentLessonIndex = 0;
+        let completedLessons = new Set();
+        
+        function openLMS() {
+            document.getElementById('lms-module').classList.add('active');
+            document.body.style.overflow = 'hidden';
+            renderSidebar();
+            loadLesson(0);
+        }
+
+        function closeLMS() {
+            document.getElementById('lms-module').classList.remove('active');
+            document.body.style.overflow = 'auto';
+            window.speechSynthesis.cancel();
+        }
+
+        function renderSidebar() {
+            const list = document.getElementById('lesson-list');
+            list.innerHTML = '';
+            courseData.forEach((lesson, index) => {
+                const div = document.createElement('div');
+                div.className = `lesson-item ${index === currentLessonIndex ? 'active' : ''} ${completedLessons.has(index) ? 'completed' : ''}`;
+                div.innerHTML = `${completedLessons.has(index) ? '<i class="fas fa-check-circle"></i>' : '<i class="far fa-circle"></i>'} ${lesson.title}`;
+                div.onclick = () => loadLesson(index);
+                list.appendChild(div);
+            });
+        }
+
+        function loadLesson(index) {
+            window.speechSynthesis.cancel();
+            currentLessonIndex = index;
+            const data = courseData[index];
+            const display = document.getElementById('lesson-display-area');
+            
+            document.getElementById('certificate').style.display = 'none';
+            document.getElementById('lms-controls').style.display = 'flex';
+
+            let html = `<div class="lesson-view">
+                <h2 style="margin-bottom:20px; font-size:2rem;">${data.title}</h2>
+                
+                <div class="glass" style="padding:20px; border-radius:15px; margin-bottom:20px;">
+                    <h4 style="color:var(--primary); margin-bottom:10px;"><i class="fas fa-feather-alt"></i> The Basics</h4>
+                    <p style="font-size:1.1rem;">${data.simple}</p>
+                </div>
+                
+                <div style="margin-bottom:20px;">
+                    <h4 style="margin-bottom:10px;"><i class="fas fa-microscope"></i> Deep Dive</h4>
+                    <p>${data.advanced}</p>
+                </div>
+
+                <div style="margin: 30px 0;">
+                     <button class="btn btn-glass" onclick="speakText()"><i class="fas fa-volume-up"></i> Listen</button>
+                </div>
+            `;
+
+            if (data.quiz) {
+                html += `<div class="quiz-box" id="quiz-area">
+                    <h3><i class="fas fa-puzzle-piece"></i> Quick Quiz</h3>
+                    <p style="font-weight:600; margin:10px 0;">${data.quiz.q}</p>
+                    ${data.quiz.options.map((opt, i) => `
+                        <div class="quiz-option" onclick="checkAnswer(this, ${i}, ${data.quiz.ans})">${opt}</div>
+                    `).join('')}
+                    <p id="quiz-feedback" style="margin-top:15px; font-weight:bold;"></p>
+                </div>`;
+            } else if (index === 24) {
+                html = '';
+                document.getElementById('certificate').style.display = 'block';
+                document.getElementById('lms-controls').style.display = 'none';
+                updateProgress();
+                return; 
+            }
+
+            html += `</div>`;
+            display.innerHTML = html;
+            updateProgress();
+            renderSidebar();
+        }
+
+        function checkAnswer(el, selected, correct) {
+            const feedback = document.getElementById('quiz-feedback');
+            const opts = document.querySelectorAll('.quiz-option');
+            if (selected === correct) {
+                el.classList.add('correct');
+                feedback.style.color = 'var(--success)';
+                feedback.innerText = "Correct! Great job.";
+                completedLessons.add(currentLessonIndex);
+                renderSidebar();
+                updateProgress();
+            } else {
+                el.classList.add('wrong');
+                feedback.style.color = 'var(--danger)';
+                feedback.innerText = "Incorrect. Try again.";
+            }
+        }
+
+        function changeLesson(dir) {
+            const next = currentLessonIndex + dir;
+            if (next >= 0 && next < courseData.length) loadLesson(next);
+        }
+
+        function updateProgress() {
+            const pct = (completedLessons.size / courseData.length) * 100;
+            document.getElementById('course-progress').style.width = `${pct}%`;
+            document.getElementById('lesson-indicator').innerText = `Lesson ${currentLessonIndex + 1}/${courseData.length}`;
+        }
+
+        function speakText() {
+            const data = courseData[currentLessonIndex];
+            const text = data.simple + " " + data.advanced;
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
